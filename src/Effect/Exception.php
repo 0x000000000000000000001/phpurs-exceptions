@@ -1,52 +1,56 @@
 <?php
+declare(strict_types=1);
 
-$error = function ($msg) {
+function showErrorImpl(\Throwable $e): string
+{
+    return (string) $e;
+}
+
+function error(string $msg): \Exception
+{
     return new \Exception($msg);
-};
-$errorWithCause = function ($msg, $cause) {
+}
+
+function errorWithCause(string $msg, mixed $cause): \Exception
+{
     return new \Exception($msg, 0, $cause instanceof \Throwable ? $cause : null);
-};
-$errorWithName = function ($msg, $name) {
-    $e = new class ($msg) extends \Exception {
-        public $name;
-    };
-    $e->name = $name;
-    return $e;
-};
-$message = function ($e) {
-    return $e->getMessage();
-};
-$name = function ($e) {
-    return isset($e->name) ? $e->name : \get_class($e);
-};
-$stackImpl = function ($just, $nothing, $e) {
-    return $just($e->getTraceAsString());
-};
-$throwException = function ($e) {
-    return function () use ($e) {
-        throw $e;
-    };
-};
-$catchException = function ($c, $t) {
-    return function () use ($c, $t) {
-        try {
-            return $t();
-        } catch (\Throwable $e) {
-            return $c($e)();
+}
+
+function errorWithName(string $msg, string $name): \Exception
+{
+    return new class ($msg, $name) extends \Exception {
+        public function __construct(string $message, public string $name)
+        {
+            parent::__construct($message);
         }
     };
-};
-$showErrorImpl = function ($e) {
-    return (string) $e;
-};
+}
 
-$exports['error'] = $error;
-$exports['errorWithCause'] = $errorWithCause;
-$exports['errorWithName'] = $errorWithName;
-$exports['message'] = $message;
-$exports['name'] = $name;
-$exports['stackImpl'] = $stackImpl;
-$exports['throwException'] = $throwException;
-$exports['catchException'] = $catchException;
-$exports['showErrorImpl'] = $showErrorImpl;
-return $exports;
+function message(\Throwable $e): string
+{
+    return $e->getMessage();
+}
+
+function name(\Throwable $e): string
+{
+    return isset($e->name) && \is_string($e->name) ? $e->name : \get_class($e);
+}
+
+function stackImpl(callable $just, mixed $nothing, \Throwable $e): mixed
+{
+    return $just($e->getTraceAsString());
+}
+
+function throwException(\Throwable $e): never
+{
+    throw $e;
+}
+
+function catchException(callable $c, callable $t): mixed
+{
+    try {
+        return $t();
+    } catch (\Throwable $e) {
+        return $c($e);
+    }
+}
